@@ -27,6 +27,19 @@ Requires Windows + PowerShell + Python 3 + the .NET Framework compiler
 `LoriMods.ps1` is the PowerShell tool that checks and fills the USB drive;
 it ships in the product as `app/LoriMods.ps1`, started by `Lori Mods.exe`.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress: releases up to 1.0.0 are unsigned).
+
+Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.github/workflows/build.yml`) from the tagged source, is signed. The files that run on the car (shell scripts, ARM binaries, third-party modules) are not Windows executables and are not signed.
+
+- Committers and reviewers: [Joshuananas](https://github.com/Joshuananas)
+- Approvers: [Joshuananas](https://github.com/Joshuananas)
+
+### Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network actions of the PC tool are opening the support page (Ko-fi) in the browser — automatically after a successful USB write, and when the user clicks a support link. On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
+
 ## Licence
 
 GPL-3.0-or-later — see LICENSE. Third-party components keep their own
