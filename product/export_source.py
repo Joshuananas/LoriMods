@@ -56,7 +56,7 @@ def whitelist():
               "product/check_product.py", "product/export_source.py",
               "product/README.txt", "product/DISCLAIMER.txt",
               "product/launcher/LoriMods.cs", "product/launcher/lori.ico",
-              "Prepare-CMU-USB.bat", "LICENSE", ".gitattributes"]:
+              "LICENSE", ".gitattributes"]:
         pairs.append((f, f))
     # 3. Sources of the module 12 binaries (GPL correspondence).
     for f in ["wifi-research/libaawifi_listener_probe.c",
@@ -96,8 +96,8 @@ Requires Windows + PowerShell + Python 3 + the .NET Framework compiler
     product\\build.ps1      # produces dist\\Lori Mods\\
     product\\package.ps1    # produces dist\\LoriMods-<version>-windows.zip
 
-`Prepare-CMU-USB.bat` launches the PowerShell tool that checks and fills a
-USB drive (`Prepare-CMU-USB.ps1`, shipped in the product as `app/LoriMods.ps1`).
+`LoriMods.ps1` is the PowerShell tool that checks and fills the USB drive;
+it ships in the product as `app/LoriMods.ps1`, started by `Lori Mods.exe`.
 
 ## Licence
 
@@ -181,7 +181,7 @@ def main():
         # "$(...).up" launchers: their name is the script run by the CMU and is
         # too long for Windows zip/Explorer (GitHub "Download ZIP", clones).
         # Published as _launcher.up + _launcher.name, the layout the product
-        # already uses; Prepare-CMU-USB.ps1 restores the real name on the USB.
+        # already uses; LoriMods.ps1 restores the real name on the USB.
         if target.name.startswith("$(") and target.name.endswith(".up"):
             (target.parent / "_launcher.name").write_text(target.name + "\n", encoding="utf-8", newline="\n")
             target = target.parent / "_launcher.up"

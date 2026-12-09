@@ -16,7 +16,7 @@ IMAGE_PATTERNS = ["flag-*.png", "touchtune.png", "kofi-support.gif", "lori-loadi
 
 def files():
     """(source, destination-in-dist) pairs, excluding the compiled launcher."""
-    pairs = [("Prepare-CMU-USB.ps1", "app/LoriMods.ps1"), ("product/README.txt", "README.txt"),
+    pairs = [("LoriMods.ps1", "app/LoriMods.ps1"), ("product/README.txt", "README.txt"),
              ("product/launcher/lori.ico", "app/lori.ico"), ("product/DISCLAIMER.txt", "DISCLAIMER.txt"),
              ("LICENSE", "LICENSE"), ("USB_tout-en-un/LICENSES/NOTICE.txt", "THIRD-PARTY-NOTICES.txt")]
     for path in sorted((ROOT / "USB_tout-en-un").rglob("*")):
@@ -25,7 +25,7 @@ def files():
             dst = rel
             # Launcher .up files whose name IS the script ("$(...).up") are
             # renamed: their names would exceed the 260-char zip entry limit
-            # (and MAX_PATH once extracted). Prepare-CMU-USB.ps1 restores the
+            # (and MAX_PATH once extracted). LoriMods.ps1 restores the
             # real name from the neighbouring _launcher.name (see generated()).
             if path.name.startswith("$(") and path.name.endswith(".up"):
                 dst = path.parent.relative_to(ROOT).as_posix() + "/_launcher.up"

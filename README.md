@@ -24,8 +24,8 @@ Requires Windows + PowerShell + Python 3 + the .NET Framework compiler
     product\build.ps1      # produces dist\Lori Mods\
     product\package.ps1    # produces dist\LoriMods-<version>-windows.zip
 
-`Prepare-CMU-USB.bat` launches the PowerShell tool that checks and fills a
-USB drive (`Prepare-CMU-USB.ps1`, shipped in the product as `app/LoriMods.ps1`).
+`LoriMods.ps1` is the PowerShell tool that checks and fills the USB drive;
+it ships in the product as `app/LoriMods.ps1`, started by `Lori Mods.exe`.
 
 ## Licence
 
