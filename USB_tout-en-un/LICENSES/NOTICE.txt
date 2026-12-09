@@ -1,0 +1,37 @@
+LORI MODS - LICENCES AND THIRD-PARTY COMPONENTS
+================================================
+
+Lori Mods
+Copyright (C) 2026 Lori Mods
+Lori Mods is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed WITHOUT ANY WARRANTY; see GPL-3.0.txt.
+Source code: https://github.com/Joshuananas/LoriMods
+
+Third-party components shipped on this drive keep their own licence:
+
+oem-aa-mod 0.10.0 (Android Auto shims)
+  Copyright (C) Vitaliy Kurokhtin and oem-aa-mod contributors
+  Licence: GNU Affero General Public License v3.0 (AGPL-3.0.txt)
+  Source:  https://github.com/VitaliyKurokhtin/oem-aa-mod
+  Files:   libpatch-aap_service.so, libpatch-blmjciaapa.so,
+           libpatch-svcjcinavi.so, resources/ (libpatch.conf options are set
+           by Lori Mods at drive preparation)
+
+TouchTune 1.2.1 (touch while driving)
+  Copyright (C) 2026 Miatafy
+  Licence: GNU General Public License v3.0 or later (touchtune/LICENSE)
+  Source:  https://github.com/Miatafy/TouchTune (see touchtune/NOTICE)
+
+MZD-AIO-TI tweaks (aio/01 to aio/08, adapted and modified by Lori Mods)
+  Copyright (C) 2017 Trevelopment, Trevor G Martin
+  Licence: GNU General Public License v3.0 (GPL-3.0.txt)
+  Source:  https://github.com/Trevelopment/MZD-AIO-TI-X
+
+OpenCMU (https://github.com/nidr0x/OpenCMU) was used as a technical reference
+for service disabling and the source list; no OpenCMU file is redistributed.
+
+Mazda, Mazda Connect, Android Auto and other names are trademarks of their
+respective owners, used only to describe compatibility. Lori Mods is not
+affiliated with or endorsed by them.

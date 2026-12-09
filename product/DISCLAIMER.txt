@@ -1,0 +1,113 @@
+LORI MODS - CONDITIONS D'UTILISATION ET AVERTISSEMENT
+(English version below)
+Copyright (C) 2026 Lori Mods - logiciel libre sous licence GNU GPL v3.0 ou
+ultérieure (fichier LICENSE).
+
+1. Nature du logiciel
+Lori Mods est un logiciel communautaire, gratuit et non officiel. Il n'est ni
+affilié, ni approuvé, ni soutenu par Mazda, Google, Visteon, Johnson Controls
+ou leurs partenaires. Mazda, Mazda Connect, Android Auto et les autres marques
+citées appartiennent à leurs propriétaires respectifs et ne sont mentionnées
+que pour indiquer la compatibilité.
+
+2. Compatibilité
+Il modifie le logiciel du système multimédia (CMU) du véhicule. Il n'est conçu
+que pour Mazda Connect 74.00.324 / 74.00.324A. Toute autre version est exclue.
+
+3. Absence de garantie
+Le logiciel est fourni « en l'état », sans garantie d'aucune sorte, expresse ou
+implicite, notamment de bon fonctionnement, d'adéquation à un usage particulier
+ou d'absence d'erreur.
+
+4. Risques acceptés par l'utilisateur
+L'installation, la mise à jour ou la désinstallation peuvent provoquer des
+dysfonctionnements, des pertes de réglages ou de données, rendre le CMU
+inutilisable (« brick »), avoir des conséquences sur la garantie constructeur et
+nécessiter une réparation ou un remplacement à vos frais. Vous installez ce
+logiciel de votre propre initiative et sous votre seule responsabilité.
+
+5. Limitation de responsabilité
+Dans toute la mesure permise par la loi applicable, l'auteur et les
+contributeurs ne pourront être tenus responsables d'aucun dommage, direct ou
+indirect, matériel ou immatériel, résultant de l'utilisation ou de
+l'impossibilité d'utiliser ce logiciel. Cette clause ne limite pas les droits
+que la loi applicable rend impossibles à écarter (notamment en cas de dommage
+corporel, de faute lourde ou intentionnelle, ou les droits impératifs des
+consommateurs).
+
+6. Sécurité routière
+N'utilisez pas l'écran d'une manière qui détourne votre attention de la
+conduite. Le respect du Code de la route et la sécurité restent sous votre
+entière responsabilité. Effectuez toute installation véhicule à l'arrêt, avec
+une alimentation stable, sans interrompre le processus.
+
+7. Réversibilité
+Chaque module conserve une sauvegarde sur le CMU et peut être désinstallé avec
+la même clé. Cette possibilité ne constitue pas une garantie de restauration
+dans tous les cas.
+
+8. Données personnelles
+Le logiciel ne collecte ni ne transmet aucune donnée personnelle. Le lien de
+soutien (Ko-fi) est facultatif et n'ouvre qu'une page web externe.
+
+9. Composants tiers
+Certains modules proviennent de projets communautaires et restent soumis à
+leur licence d'origine (voir THIRD-PARTY-NOTICES.txt). Leur absence de garantie
+s'applique également.
+
+En cochant la case d'acceptation au démarrage, vous déclarez avoir lu et
+accepté ces conditions.
+
+------------------------------------------------------------------------------
+
+LORI MODS - TERMS OF USE AND WARNING
+Copyright (C) 2026 Lori Mods - free software under the GNU GPL v3.0 or later
+(LICENSE file).
+
+1. Nature of the software
+Lori Mods is free, unofficial community software. It is not affiliated with,
+endorsed or supported by Mazda, Google, Visteon, Johnson Controls or their
+partners. Mazda, Mazda Connect, Android Auto and other names are trademarks of
+their respective owners, used only to describe compatibility.
+
+2. Compatibility
+It modifies the vehicle infotainment unit (CMU) software and is designed only
+for Mazda Connect 74.00.324 / 74.00.324A. Any other version is excluded.
+
+3. No warranty
+The software is provided "as is", without warranty of any kind, express or
+implied, including fitness for a particular purpose or absence of errors.
+
+4. Risks accepted by the user
+Installing, updating or removing it may cause malfunctions, loss of settings or
+data, make the CMU unusable ("brick"), affect the manufacturer warranty and
+require repair or replacement at your own cost. You install it on your own
+initiative and at your sole risk.
+
+5. Limitation of liability
+To the fullest extent permitted by applicable law, the author and contributors
+shall not be liable for any direct or indirect, material or immaterial damage
+arising from the use of, or inability to use, this software. This does not
+limit rights that applicable law does not allow to be excluded (in particular
+personal injury, gross negligence or wilful misconduct, or mandatory consumer
+rights).
+
+6. Road safety
+Do not use the screen in a way that distracts you from driving. Compliance with
+traffic law and safety remain entirely your responsibility. Install only with
+the vehicle stationary, on stable power, without interrupting the process.
+
+7. Reversibility
+Each module keeps a backup on the CMU and can be removed with the same drive.
+This is not a guarantee that restoration will succeed in every case.
+
+8. Personal data
+The software collects and transmits no personal data. The optional support
+link (Ko-fi) only opens an external web page.
+
+9. Third-party components
+Some modules come from community projects and remain under their original
+licence (see THIRD-PARTY-NOTICES.txt). Their warranty disclaimers also apply.
+
+By ticking the acceptance box at start-up you confirm that you have read and
+accepted these terms.
