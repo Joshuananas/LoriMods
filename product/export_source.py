@@ -173,6 +173,13 @@ def main():
     for src, dst in pairs:
         target = DEST / dst
         target.parent.mkdir(parents=True, exist_ok=True)
+        # "$(...).up" launchers: their name is the script run by the CMU and is
+        # too long for Windows zip/Explorer (GitHub "Download ZIP", clones).
+        # Published as _launcher.up + _launcher.name, the layout the product
+        # already uses; Prepare-CMU-USB.ps1 restores the real name on the USB.
+        if target.name.startswith("$(") and target.name.endswith(".up"):
+            (target.parent / "_launcher.name").write_text(target.name + "\n", encoding="utf-8", newline="\n")
+            target = target.parent / "_launcher.up"
         shutil.copyfile(ROOT / src, target)
     (DEST / ".gitignore").write_text("dist/\n__pycache__/\n*.pyc\n", encoding="utf-8", newline="\n")
     (DEST / "README.md").write_text(README_MD, encoding="utf-8", newline="\n")
