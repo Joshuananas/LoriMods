@@ -123,7 +123,7 @@ $tr = @{
     eject       = @{ fr='Éjecter la clé'; en='Eject the drive'; de='Stick auswerfen'; es='Expulsar la unidad'; zh='弹出 U 盘' }
     ejected     = @{ fr='Clé éjectée : vous pouvez la retirer.'; en='Drive ejected: you can remove it.'; de='Stick ausgeworfen: Sie können ihn entfernen.'; es='Unidad expulsada: puede retirarla.'; zh='U 盘已弹出，可以拔出。' }
     ejectfail   = @{ fr='Éjection impossible pour l''instant : fermez les fenêtres ouvertes sur la clé puis réessayez.'; en='Cannot eject right now: close any window open on the drive and try again.'; de='Auswerfen derzeit nicht möglich: Schließen Sie geöffnete Fenster auf dem Stick und versuchen Sie es erneut.'; es='No se puede expulsar ahora: cierre las ventanas abiertas en la unidad e inténtelo de nuevo.'; zh='暂时无法弹出：请关闭 U 盘上打开的窗口后重试。' }
-    kofiOpen    = @{ fr='La page de soutien Ko-fi s''ouvre dans votre navigateur — merci ! L''éjection sera disponible dans quelques secondes.'; en='The Ko-fi support page is opening in your browser — thank you! Ejecting will be available in a few seconds.'; de='Die Ko-fi-Unterstützungsseite öffnet sich in Ihrem Browser — danke! Das Auswerfen ist in wenigen Sekunden möglich.'; es='La página de apoyo de Ko-fi se abre en su navegador — ¡gracias! Podrá expulsar la unidad en unos segundos.'; zh='Ko-fi 支持页面正在浏览器中打开——谢谢！几秒钟后即可弹出 U 盘。' }
+    kofiOpen    = @{ fr='Merci ! Vous pouvez soutenir Lori Mods via le lien Ko-fi ci-dessous — l''éjection sera disponible dans quelques secondes.'; en='Thank you! You can support Lori Mods via the Ko-fi link below — ejecting will be available in a few seconds.'; de='Danke! Sie können Lori Mods über den Ko-fi-Link unten unterstützen — das Auswerfen ist in wenigen Sekunden möglich.'; es='¡Gracias! Puede apoyar Lori Mods desde el enlace de Ko-fi de abajo — podrá expulsar la unidad en unos segundos.'; zh='谢谢！您可以通过下方 Ko-fi 链接支持 Lori Mods——几秒钟后即可弹出 U 盘。' }
     done        = @{ fr='Clé prête ! Retirez-la (bouton « Éjecter la clé »), puis dans la voiture : contact mis, écran d''accueil affiché, insérez la clé et suivez les instructions à l''écran.'; en='Drive ready! Remove it ("Eject the drive" button), then in the car: ignition on, home screen displayed, insert the drive and follow the on-screen instructions.'; de='Stick bereit! Entfernen Sie ihn (Taste „Stick auswerfen“), dann im Auto: Zündung an, Startbildschirm abwarten, Stick einstecken und den Anweisungen folgen.'; es='¡Unidad lista! Retírela (botón «Expulsar la unidad») y, en el coche: contacto puesto, pantalla de inicio visible, inserte la unidad y siga las instrucciones en pantalla.'; zh='U 盘已就绪！请先移除（点击“弹出 U 盘”），然后在车内：打开点火开关，等待主屏幕显示，插入 U 盘并按屏幕提示操作。' }
     err         = @{ fr='ERREUR';                                        en='ERROR';                                          de='FEHLER' ; es='ERROR'; zh='错误' }
     pickone     = @{ fr='Cochez au moins un module avant d''écrire la clé.'; en='Tick at least one module before writing the drive.'; de='Wählen Sie mindestens ein Modul, bevor Sie den Stick beschreiben.'; es='Marque al menos un módulo antes de escribir la unidad.'; zh='写入 U 盘前请至少勾选一个模块。' }
@@ -743,7 +743,6 @@ function Start-EjectCountdown {
     $btnEject.IsEnabled = $false
     $btnEject.Content = "$(T 'eject') (5)"
     $ejectTimer.Start()
-    try { Start-Process $TipUrl } catch { }
 }
 
 $btnEject.Add_Click({

@@ -130,6 +130,33 @@ if [ -f "$SO" ]; then
   esac
 fi
 
+# --- E) svcjcibca.so : pendant une session Android Auto, pas d'auto-connexion
+# A2DP lancee par le CMU vers un AUTRE telephone (le paging BT d'un telephone
+# absent affame la radio WL1283 partagee et coupe l'AA sans fil, rapport
+# 183-189). Uniquement sur le stock 74.00.324A.
+BCA=/jci/bca/svcjcibca.so
+BCA_STOCK=bda99366c5d34290bbfae2d39831ccc0
+BCA_PATCHED=a96e4b74d29c477579b780727cbfcdf7
+if [ -f "$BCA" ]; then
+  bca_md5=$(md5sum "$BCA" | awk '{print $1}')
+  case "$bca_md5" in
+    "$BCA_PATCHED")
+      modlog "svcjcibca.so: already patched" ;;
+    "$BCA_STOCK")
+      bak_file "$BCA"
+      printf '\352' | dd of="$BCA" bs=1 seek=$((0x3eccf)) count=1 conv=notrunc 2>/dev/null
+      bca_md5=$(md5sum "$BCA" | awk '{print $1}')
+      if [ "$bca_md5" = "$BCA_PATCHED" ]; then
+        modlog "svcjcibca.so: A2DP auto-connect during AA disabled"
+      else
+        restore_file "$BCA"
+        modlog "ERROR: svcjcibca.so patch failed (md5=$bca_md5), restored"
+      fi ;;
+    *)
+      modlog "WARN: svcjcibca.so unknown md5=$bca_md5, not patched" ;;
+  esac
+fi
+
 mkdir -p "$DIR"
 cp "$P/libaawifi-chain.so" "$DIR/"
 cp "$P/libpatch-blmjciaapa.so" "$DIR/"
@@ -153,7 +180,7 @@ for conf in sm.conf sm_WCP.conf; do
   fi
 done
 
-# --- E) Boot launcher propre au module : bloc marque dans stage_gap2.sh
+# --- F) Boot launcher propre au module : bloc marque dans stage_gap2.sh
 # (demarre aawatchd en arriere-plan, ne bloque jamais le boot). On ne depend
 # plus du boot.d du paquet dev USB_wifi ; on retire l'ancien hook s'il existe.
 SG=/jci/scripts/stage_gap2.sh

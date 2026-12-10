@@ -103,7 +103,7 @@ it ships in the product as `app/LoriMods.ps1`, started by `Lori Mods.exe`.
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress: releases up to 1.0.0 are unsigned).
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress: releases up to 1.0.1 are unsigned).
 
 Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.github/workflows/build.yml`) from the tagged source, is signed. The files that run on the car (shell scripts, ARM binaries, third-party modules) are not Windows executables and are not signed.
 
@@ -112,7 +112,7 @@ Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.gith
 
 ### Privacy policy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network actions of the PC tool are opening the support page (Ko-fi) in the browser — automatically after a successful USB write, and when the user clicks a support link. On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network action of the PC tool is opening the support page (Ko-fi) in the browser when the user clicks a support link. On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
 
 ## Licence
 

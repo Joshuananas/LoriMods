@@ -489,6 +489,10 @@ int main(int argc, char **argv) {
        Held entirely while a USB AA session is active. */
     int creds_sent = 0;
     if (usb_offer_blocked()) goto hold;
+    if (tcp_session_seen((unsigned)port)) {
+        LOGF("wifi session active on port %d: offer held\n", port);
+        goto hold;
+    }
     o = pl;
     efield_str(1, ip, &o);
     efield_varint(2, port, &o);

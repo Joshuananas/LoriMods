@@ -1,4 +1,4 @@
-Lori Mods 1.0.0
+Lori Mods 1.0.1
 ===============
 Copyright (C) 2026 Lori Mods - free software under the GNU GPL v3.0 or later
 (see LICENSE). Provided WITHOUT ANY WARRANTY: read DISCLAIMER.txt.

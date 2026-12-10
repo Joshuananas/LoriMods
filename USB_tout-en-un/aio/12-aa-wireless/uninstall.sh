@@ -52,6 +52,7 @@ done
 restore_file /jci/bds/BdsConfiguration.xml || true
 restore_file /etc/devmgr_config_master.xml || true
 restore_file /jci/aapa/blmjciaapa.so || true
+restore_file /jci/bca/svcjcibca.so || true
 
 # --- Retire le bloc aawifi de stage_gap2.sh (marqueurs inclus). ---
 SG=/jci/scripts/stage_gap2.sh

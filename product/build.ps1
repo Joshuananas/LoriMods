@@ -42,7 +42,7 @@ $launcher = [ordered]@{}
 foreach ($f in @('product/launcher/LoriMods.cs', 'product/launcher/lori.ico')) {
     $launcher[$f] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $root $f)).Hash.ToLower()
 }
-$build = [ordered]@{ product = 'Lori Mods'; version = '1.0.0'; built = (Get-Date).ToString('s'); launcher = $launcher }
+$build = [ordered]@{ product = 'Lori Mods'; version = '1.0.1'; built = (Get-Date).ToString('s'); launcher = $launcher }
 [IO.File]::WriteAllText((Join-Path $dist 'app\build.json'), ($build | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false))
 
 & python (Join-Path $PSScriptRoot 'check_product.py')

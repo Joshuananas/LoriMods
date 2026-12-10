@@ -583,7 +583,8 @@ while :; do
         log "dev-hold: released"
         devhold=0
     fi
-    if [ "$claimed" -eq 0 ] && [ -f "$FLAG" ]; then
+    # Une session Wi-Fi 5288 etablie n'est jamais "idle" (§186).
+    if [ "$claimed" -eq 0 ] && [ -z "$peers" ] && [ -f "$FLAG" ]; then
         idle=$((idle + 1))
         if [ "$idle" -ge "$IDLE_MAX" ]; then
             if [ -f /tmp/aa-dev-hold ] || prep_running; then
