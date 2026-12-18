@@ -49,6 +49,9 @@ dans tous les cas.
 8. Données personnelles
 Le logiciel ne collecte ni ne transmet aucune donnée personnelle. Le lien de
 soutien (Ko-fi) est facultatif et n'ouvre qu'une page web externe.
+Au démarrage, le logiciel vérifie sur GitHub la dernière version publiée
+(une simple requête web, sans donnée personnelle) ; cette vérification
+peut être désactivée en bas de la fenêtre.
 
 9. Composants tiers
 Certains modules proviennent de projets communautaires et restent soumis à
@@ -104,6 +107,9 @@ This is not a guarantee that restoration will succeed in every case.
 8. Personal data
 The software collects and transmits no personal data. The optional support
 link (Ko-fi) only opens an external web page.
+At startup, the software checks GitHub for the latest published version
+(a simple web request, with no personal data); this can be turned off at
+the bottom of the window.
 
 9. Third-party components
 Some modules come from community projects and remain under their original

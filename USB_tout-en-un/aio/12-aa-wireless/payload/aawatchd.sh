@@ -18,6 +18,7 @@ AP_FREQ=${AA_FREQ:-2462}
 AP_CHANNEL=${AA_CHANNEL:-11}
 IDLE_MAX=${AA_IDLE_MAX:-60}
 FLAG=/tmp/aa-wireless-active
+ACCFLAG=/tmp/aa-acc-off
 LOG=/tmp/mnt/data_persist/aawifi/aawatchd.log
 CLIENT=/data/opencmu/boot.d/76-wifi-client.sh
 
@@ -66,51 +67,10 @@ read_bssid() {
 # Rotation du log au demarrage (>256 KiB -> .1).
 [ -f "$LOG" ] && [ "$(wc -c < "$LOG" 2>/dev/null | tr -d ' ')" -gt 262144 ] && mv "$LOG" "$LOG.1"
 
-# Heure Linux : le firmware Mazda ne regle jamais l'heure systeme (rapport
-# §61) -> 1970 a chaque demarrage -> TLS AA impossible. On sauvegarde la
-# derniere heure valide dans /data_persist et on la restaure au demarrage.
-TIME_FILE=$D/last-time
-time_valid() { [ "$(date -u +%Y)" -ge 2026 ]; }
-# L'heure affichee par MMUI vient du service com.jci.time (canal 1), pas de
-# `date` : apres restauration Linux il faut aussi pousser l'epoch UTC au
-# service, sinon l'ecran reste a 2010 (rapport §64).
-time_push() {
-    # Ne pousse que si le service est en retard sur l'horloge Linux (>60 s) :
-    # jamais de regression si le GPS ou un reglage manuel a deja donne mieux.
-    svc=$(dbus-send --address=unix:path=/tmp/dbus_service_socket --print-reply \
-        --dest=com.jci.time /com/jci/time com.jci.time.GetDatetime int16:1 2>/dev/null \
-        | awk '/uint32/ {print $2; exit}')
-    [ -n "$svc" ] || return 1
-    now=$(date -u +%s)
-    [ "$svc" -lt $((now - 60)) ] || return 0
-    # --print-reply obligatoire (§87) : sans lui (drapeau NO_REPLY_EXPECTED),
-    # jciTime ignore SetDatetime, comme jciAAPA pour BTPairingResult (§80).
-    dbus-send --address=unix:path=/tmp/dbus_service_socket --print-reply --dest=com.jci.time \
-        /com/jci/time com.jci.time.SetDatetime int16:1 "uint32:$now" >/dev/null 2>&1 \
-        && log "time: pushed epoch to com.jci.time (was $svc)"
-}
-time_restore() {
-    time_valid && { time_push; return 0; }
-    # §87 : la RTC snvs continue de compter pendant l'arret (batterie
-    # vehicule, §61) ; elle est donc la bonne source. Avant, on restaurait
-    # toujours last-time (heure de la derniere sauvegarde, donc en retard de
-    # toute la duree d'arret) puis on l'ecrivait dans la RTC : l'horloge Mazda
-    # reculait a chaque demarrage (15 h de retard mesurees le 05/12).
-    # last-time ne sert plus que si la RTC est invalide (perte batterie) ou en
-    # retard sur la derniere sauvegarde.
-    saved=$(date -u -d "$(cat "$TIME_FILE" 2>/dev/null)" +%s 2>/dev/null)
-    hwclock -u -s >/dev/null 2>&1
-    if time_valid && { [ -z "$saved" ] || [ "$(date -u +%s)" -ge "$saved" ]; }; then
-        log "time: from RTC $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
-        time_push
-        return 0
-    fi
-    [ -s "$TIME_FILE" ] || { log "time: 1970 and no saved time"; return 1; }
-    date -u -s "$(cat "$TIME_FILE")" >/dev/null 2>&1 && log "time: RTC invalid, restored $(cat "$TIME_FILE") UTC" && { hwclock -u -w >/dev/null 2>&1; time_push; }
-}
-# Obligatoire : sans `hwclock -w`, la RTC (sans pile, repartie a 2010) fait
-# re-seeder com.jci.time quelques secondes apres notre SetDatetime (§64/67).
-time_save() { time_valid && date -u '+%Y-%m-%d %H:%M:%S' > "$TIME_FILE.tmp" && mv "$TIME_FILE.tmp" "$TIME_FILE" && hwclock -u -w >/dev/null 2>&1; }
+# §201 : on ne touche plus jamais l'horloge Linux (le saut 1970->maintenant
+# pendant une transition de la GUI declenchait "State Timeout" -> reset).
+# TLS n'en a pas besoin : la chaine passe l'epoch UTC a aap_service via
+# aap_set_cert_verification_time avant chaque session.
 
 # Session native : jciAAPA cree sa session une seule fois au demarrage
 # (RaceAap::Init), souvent AVANT que l'AP ait son IP -> pas de listener
@@ -377,7 +337,7 @@ ap_watch() {
     ap_heals=$((ap_heals + 1))
     log "ap: restarting AP (heal $ap_heals/3)"
     ap_down
-    start_prepare
+    [ "$acc_off_now" = 1 ] || start_prepare
     ap_seen=0
 }
 seen_peers=
@@ -430,6 +390,78 @@ bt_monitor_ensure() {
     bt_monitor &
     log "bt: HMI bus monitor started (t=$(upt))"
 }
+# §196 : a la coupure du contact le CMU passe en veille (Power Hold=1,
+# Bluetooth actif) ; jciAAPA ferme la projection mais le telephone rouvre
+# aussitot le canal WPP, recoit les identifiants et rejoint une AP qui
+# s'eteint -> erreur 21. Suivi de NotifyAccChange sur le bus service
+# (svcjciblmsystem, §149 : 1er argument int32 1 = ACC OFF, 0 = ACC ON, le
+# signal precede la chute d'ACC_Sense de ~2 s).
+ACC_MON_MATCH="type='signal',interface='com.jci.blmsystem.Interface',member='NotifyAccChange'"
+acc_monitor() {
+    acc_sig=0
+    dbus-monitor --address unix:path=/tmp/dbus_service_socket "$ACC_MON_MATCH" 2>/dev/null |
+    while read -r l; do
+        case "$l" in
+            *member=NotifyAccChange*) acc_sig=1 ;;
+            *int32*)
+                if [ "$acc_sig" = 1 ]; then
+                    acc_sig=0
+                    case "$l" in
+                        *"int32 1"*) : > "$ACCFLAG"; log "acc: OFF (NotifyAccChange)" ;;
+                        *"int32 0"*) rm -f "$ACCFLAG"; log "acc: ON" ;;
+                    esac
+                fi
+                ;;
+        esac
+    done
+}
+acc_monitor_ensure() {
+    pgrep -f "member='NotifyAccChange'" >/dev/null 2>&1 && return
+    acc_monitor &
+    log "acc: service bus monitor started (t=$(upt))"
+}
+# §196 revue : le GPIO (ACC_Sense, ~2 s apres le signal) n'ecrit JAMAIS le
+# drapeau — acc_off_now = drapeau pose OU GPIO a 0. Le report (pas de
+# aawppd/start_prepare) est immediat ; les actions d'extinction (kill
+# aawppd, ap_down) n'ont lieu que si acc_off_now tient >= 5 s d'uptime sans
+# interruption — le trou d'ACC du demarreur (~1 s, journal du 12/12) ne
+# coupe donc pas le canal WPP en pleine session. Auto-guerison seule : un
+# signal ON manque se corrige si le GPIO vaut 1 depuis >= 10 s.
+AA_ACC_GPIO=${AA_ACC_GPIO:-/sys/class/gpio/ACC_Sense/value}
+acc_now() { cut -d. -f1 /proc/uptime; }
+acc_tick() {
+    acc_gpio=$(cat "$AA_ACC_GPIO" 2>/dev/null)
+    if [ -f "$ACCFLAG" ] || [ "$acc_gpio" = 0 ]; then acc_off_now=1; else acc_off_now=0; fi
+    now=$(acc_now)
+    if [ -f "$ACCFLAG" ] && [ "$acc_gpio" = 1 ]; then
+        [ -z "$acc_on_since" ] && acc_on_since=$now
+        if [ $((now - acc_on_since)) -ge 10 ]; then
+            rm -f "$ACCFLAG"
+            acc_off_now=0
+            acc_on_since=
+            log "acc: flag cleared (gpio on 10 s)"
+        fi
+    else
+        acc_on_since=
+    fi
+    if [ "$acc_off_now" = 1 ]; then
+        [ -z "$acc_off_since" ] && acc_off_since=$now
+        if [ "$acc_down" = 0 ] && [ $((now - acc_off_since)) -ge 5 ]; then
+            acc_down=1
+            pgrep -f "$D/aawppd" | while read -r p; do kill "$p" 2>/dev/null; done
+            log "acc off 5 s: WPP stopped"
+        fi
+        if [ "$acc_down" = 1 ] && [ -z "$peers" ] && [ -f "$FLAG" ] && [ ! -f /tmp/aa-dev-hold ]; then
+            ap_down
+            log "acc off: AP down"
+        fi
+    else
+        acc_off_since=
+        [ "$acc_down" = 1 ] && log "acc: ON, resuming"
+        acc_down=0
+        acc_pts_warned=
+    fi
+}
 bt_confirm_tick() {
     [ "$bt_state" -eq 0 ] && return
     up=$(cut -d. -f1 /proc/uptime)
@@ -472,9 +504,15 @@ else
 fi
 pgrep -f "member='StartBtConnection'" | while read -r p; do kill "$p" 2>/dev/null; done
 bt_monitor_ensure
-# Heure apres le lancement de la preparation AP (§83) : time_restore prend
-# 3-4 s (hwclock + D-Bus com.jci.time) et retardait la montee de l'AP.
-time_restore
+pgrep -f "member='NotifyAccChange'" | while read -r p; do kill "$p" 2>/dev/null; done
+rm -f "$ACCFLAG"
+acc_off_now=0
+acc_off_since=
+acc_on_since=
+acc_down=0
+acc_pts_warned=
+acc_monitor_ensure
+log "time: system clock left untouched (§201)"
 # Horodatage des evenements de la chaine (result.log n'a pas d'heure, §71).
 PROBE_LOG=/tmp/aawifi-native-probe/result.log
 probe_n=0
@@ -489,9 +527,8 @@ probe_follow() {
 }
 while :; do
     tick=$((tick + 1))
-    [ $((tick % 30)) -eq 0 ] && time_save
     probe_follow
-    [ $((tick % 15)) -eq 0 ] && bt_monitor_ensure
+    [ $((tick % 15)) -eq 0 ] && { bt_monitor_ensure; acc_monitor_ensure; }
     [ $((tick % 5)) -eq 0 ] && ap_watch
     # horodatage des connexions telephone (mesure du delai demarrage -> AA).
     # Nouvelle session = un peer ESTABLISHED pas encore vu (une socket
@@ -525,6 +562,10 @@ while :; do
         had_session=1
     fi
 
+    # ACC (§196) : report immediat si contact coupe, actions d'extinction
+    # apres 5 s continus seulement, auto-guerison si signal ON manque.
+    acc_tick
+
     # indication seulement : AA filaire USB (AOA) present/absent
     if usb_aa_present; then
         [ "$usb_prev" = 0 ] && log "usb-aa: active"
@@ -556,6 +597,10 @@ while :; do
             mv "$PPLOG" "$PPLOG.1"
         fi
         echo "=== $(date '+%Y-%m-%d %H:%M:%S') pts $pts uptime $(cut -d. -f1 /proc/uptime)s" >> "$PPLOG"
+        if [ "$acc_off_now" = 1 ]; then
+            [ -z "$acc_pts_warned" ] && { log "acc off: pts $pts deferred"; acc_pts_warned=1; }
+            continue
+        fi
         if [ -z "$AP_KEY" ]; then
             [ -z "$key_warned" ] && { log "pts $pts: no valid AP_KEY, deferring aawppd"; key_warned=1; }
             continue
@@ -569,7 +614,6 @@ while :; do
         log "new pts $pts -> aawppd (uptime $(cut -d. -f1 /proc/uptime)s)"
         "$D/aawppd" "$pts" "$AP_SSID" "$AP_KEY" "$AP_BSSID" "$AP_IP" "$AP_PORT" -f "$AP_FREQ" >> "$PPLOG" 2>&1 &
         if [ ! -f "$FLAG" ] && ! prep_running; then
-            time_restore
             start_prepare
         fi
         claimed=$((claimed + 1))

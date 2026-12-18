@@ -63,6 +63,41 @@ $ImgDir = Join-Path $PSScriptRoot "images"
 # Ko-fi, PayPal...). Same placeholder is in USB_tout-en-un/run.sh.
 $TipUrl = "https://ko-fi.com/lorimods"
 
+# ---------- Version: app/build.json (product) > product/build.ps1 (repo) > "dev" ----------
+$script:AppVersion = 'dev'
+$buildJson = Join-Path $PSScriptRoot 'build.json'
+if (Test-Path $buildJson) {
+    try { $v = ([IO.File]::ReadAllText($buildJson) | ConvertFrom-Json).version; if ($v) { $script:AppVersion = "$v" } } catch {}
+}
+if ($script:AppVersion -eq 'dev') {
+    foreach ($bp in @((Join-Path $PSScriptRoot 'product\build.ps1'), (Join-Path $PSScriptRoot '..\product\build.ps1'))) {
+        if (Test-Path $bp) {
+            $m = [regex]::Match([IO.File]::ReadAllText($bp), "version\s*=\s*'([^']+)'")
+            if ($m.Success) { $script:AppVersion = $m.Groups[1].Value }
+            break
+        }
+    }
+}
+
+# ---------- Persistent settings (%APPDATA%\Lori Mods\settings.json) ----------
+$script:settingsPath = Join-Path $env:APPDATA 'Lori Mods\settings.json'
+$script:settings = @{}
+if (Test-Path $script:settingsPath) {
+    try {
+        $j = [IO.File]::ReadAllText($script:settingsPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        foreach ($p in $j.PSObject.Properties) { $script:settings[$p.Name] = $p.Value }
+    } catch {}
+}
+function Save-Settings {
+    try {
+        $dir = Split-Path $script:settingsPath
+        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $o = [ordered]@{}
+        foreach ($k in ($script:settings.Keys | Sort-Object)) { $o[$k] = $script:settings[$k] }
+        [IO.File]::WriteAllText($script:settingsPath, ($o | ConvertTo-Json), (New-Object System.Text.UTF8Encoding $false))
+    } catch {}
+}
+
 # ---------- Translations ----------
 $script:lang = 'en'
 $tr = @{
@@ -136,6 +171,12 @@ $tr = @{
     warnfw      = @{ fr='⚠ Uniquement pour firmware CMU 74.00.324 — verifiez dans Reglages > Systeme > A propos'; en='⚠ Only for CMU firmware 74.00.324 — check Settings > System > About'; de='⚠ Nur fuer CMU-Firmware 74.00.324 — pruefen unter Einstellungen > System > Info' ; es='⚠ Solo para firmware CMU 74.00.324 — verifica en Ajustes > Sistema > Acerca de'; zh='⚠ 仅适用于 CMU 固件 74.00.324 — 检查设置 > 系统 > 关于' }
     askfw       = @{ fr="Ce package ne fonctionne QUE sur le firmware 74.00.324.`nVotre CMU est bien en version 74.00.324 ?"; en="This package ONLY works on firmware 74.00.324.`nIs your CMU on version 74.00.324?"; de="Dieses Paket funktioniert NUR mit Firmware 74.00.324.`nIst Ihr CMU auf Version 74.00.324?" ; es='Este paquete SOLO funciona en firmware 74.00.324.`nTu CMU esta en version 74.00.324?'; zh=' 74.00.324。`n CMU  74.00.324 ?' }
     tiplink     = @{ fr='Lori Mods vous plaît ? Soutenez son développement'; en='Enjoying Lori Mods? Support its development'; de='Gefällt Ihnen Lori Mods? Unterstützen Sie die Entwicklung'; es='¿Te gusta Lori Mods? Apoya su desarrollo'; zh='喜欢 Lori Mods？支持项目开发' }
+    chkUpdates  = @{ fr='Rechercher automatiquement les mises à jour'; en='Check for updates automatically'; de='Automatisch nach Updates suchen'; es='Buscar actualizaciones automáticamente'; zh='自动检查更新' }
+    updAvail    = @{ fr='Lori Mods {0} est disponible (version installée : {1}).'; en='Lori Mods {0} is available (installed version: {1}).'; de='Lori Mods {0} ist verfügbar (installierte Version: {1}).'; es='Lori Mods {0} está disponible (versión instalada: {1}).'; zh='Lori Mods {0} 已发布（当前版本：{1}）。' }
+    updTitle    = @{ fr='Mise à jour disponible'; en='Update available'; de='Update verfügbar'; es='Actualización disponible'; zh='有可用更新' }
+    updDownload = @{ fr='Télécharger'; en='Download'; de='Herunterladen'; es='Descargar'; zh='下载' }
+    updLater    = @{ fr='Plus tard'; en='Later'; de='Später'; es='Más tarde'; zh='稍后' }
+    updSkip     = @{ fr='Ignorer cette version'; en='Skip this version'; de='Diese Version überspringen'; es='Omitir esta versión'; zh='跳过此版本' }
     # --- Descriptions (preview panel) ---
     tip_chkAA   = @{ fr='Module communautaire oem-aa-mod : la base des fonctions Android Auto avancées. Il corrige les proportions de l''image, rend l''écran tactile utilisable, envoie le guidage sur l''affichage tête haute et améliore le son et la lecture. Indispensable pour Android Auto sans fil.'; en='Community module oem-aa-mod: the foundation of the advanced Android Auto features. It fixes the picture proportions, makes the touchscreen usable, sends guidance to the head-up display and improves audio and playback. Required for wireless Android Auto.'; de='Community-Modul oem-aa-mod: die Grundlage der erweiterten Android-Auto-Funktionen. Es korrigiert die Bildproportionen, macht den Touchscreen nutzbar, sendet die Zielführung an das Head-up-Display und verbessert Ton und Wiedergabe. Erforderlich für kabelloses Android Auto.'; es='Módulo comunitario oem-aa-mod: la base de las funciones avanzadas de Android Auto. Corrige las proporciones de la imagen, hace utilizable la pantalla táctil, envía el guiado al head-up display y mejora el audio y la reproducción. Imprescindible para Android Auto inalámbrico.'; zh='社区模块 oem-aa-mod：Android Auto 高级功能的基础。它修正画面比例，启用触摸屏，将导航提示发送到抬头显示器，并改进音频与播放。无线 Android Auto 必需此模块。' }
     tip_chkTT   = @{ fr='Module communautaire TouchTune : l''écran tactile du système Mazda reste utilisable quand la voiture roule (d''origine, il se bloque en roulant). Utilisez-le avec prudence : la sécurité au volant reste votre responsabilité.'; en='Community module TouchTune: the Mazda system touchscreen stays usable while the car is moving (it locks while driving as stock). Use it carefully: driving safety remains your responsibility.'; de='Community-Modul TouchTune: Der Touchscreen des Mazda-Systems bleibt während der Fahrt nutzbar (ab Werk wird er gesperrt). Vorsichtig verwenden: Die Fahrsicherheit bleibt Ihre Verantwortung.'; es='Módulo comunitario TouchTune: la pantalla táctil del sistema Mazda sigue funcionando con el coche en marcha (de serie se bloquea). Úselo con prudencia: la seguridad al volante es su responsabilidad.'; zh='社区模块 TouchTune：车辆行驶时仍可使用 Mazda 系统触摸屏（原厂行驶中会锁定）。请谨慎使用：驾驶安全由您自行负责。' }
@@ -169,7 +210,7 @@ function T($key) {
 
 # ---------- Helpers ----------
 function Get-UsbDrives {
-    Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.DriveLetter } |
+    Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.DriveLetter -and $_.Size -gt 0 } |
         ForEach-Object {
             $part = Get-Partition -DriveLetter $_.DriveLetter -ErrorAction SilentlyContinue
             $style = "?"
@@ -262,6 +303,7 @@ function Get-StrayRootItems($letter) {
     $expected = @{}
     Get-ChildItem $SrcDir -Force | ForEach-Object { $expected[$_.Name.ToLower()] = $true }
     $expected['mods.cfg'] = $true
+    $expected['modules.txt'] = $true
     $expected['system volume information'] = $true
     # The real launcher name lives in _launcher.name in the product layout
     $expected[(Get-OurUpName).ToLower()] = $true
@@ -455,10 +497,14 @@ function Get-StrayRootItems($letter) {
         <wf:PictureBox x:Name="pbKofi" Dock="Fill" SizeMode="CenterImage" BackColor="#F2F7F8"/>
       </wfi:WindowsFormsHost>
     </StackPanel>
-    <TextBlock Grid.Row="5" HorizontalAlignment="Center" Margin="0,2,0,0" FontSize="10.5" Foreground="#FF536778">
-      <Run Text="© 2026 Lori Mods · "/><Run x:Name="txtLegal"/><Run Text=" · "/>
-      <Hyperlink x:Name="lnkLicence" Foreground="#FF007D85"><Run x:Name="txtLicence"/></Hyperlink>
-    </TextBlock>
+    <Grid Grid.Row="5" Margin="0,2,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <CheckBox x:Name="chkUpdates" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0" Style="{StaticResource Chk}"/>
+      <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" FontSize="10.5" Foreground="#FF536778">
+        <Run Text="© 2026 Lori Mods · "/><Run x:Name="txtLegal"/><Run Text=" · "/>
+        <Hyperlink x:Name="lnkLicence" Foreground="#FF007D85"><Run x:Name="txtLicence"/></Hyperlink>
+      </TextBlock>
+    </Grid>
   </Grid>
 </Window>
 "@
@@ -622,8 +668,8 @@ function Set-SectionTitle($name, $key, $geometry) {
 }
 
 function Set-Language {
-    $window.Title     = T 'title'
-    (W 'txtTitle').Text  = T 'title'
+    $window.Title     = "$(T 'title') $script:AppVersion"
+    (W 'txtTitle').Text  = "$(T 'title') $script:AppVersion"
     (W 'txtSub').Text    = T 'subtitle'
     Set-SectionTitle 'txtDriveTitle' 'drive' 'M 7.5,1 H 16.5 V 8 H 7.5 Z M 10,3.5 H 11 V 4.5 H 10 Z M 13,3.5 H 14 V 4.5 H 13 Z M 5.5,8 H 18.5 V 20 A 3,3 0 0 1 15.5,23 H 8.5 A 3,3 0 0 1 5.5,20 Z'
     $btnRefresh.Content = T 'refresh'
@@ -644,6 +690,7 @@ function Set-Language {
     (W 'lnkTipText').Text = T 'tiplink'
     (W 'txtLegal').Text = T 'legal'
     (W 'txtLicence').Text = T 'licence'
+    (W 'chkUpdates').Content = T 'chkUpdates'
     Clear-Preview
     if ($script:drives.Count -eq 0) { $txtStatus.Text = T 'nodrive' }
     elseif ($cmbDrive.SelectedIndex -ge 0) { Update-DriveStatus }
@@ -659,12 +706,24 @@ $cmbLang.Add_SelectionChanged({
 # ---------- Drive logic ----------
 $script:drives = @()
 function Refresh-Drives {
+    $prevLetter = $null
+    if ($cmbDrive.SelectedIndex -ge 0 -and $script:drives[$cmbDrive.SelectedIndex]) {
+        $prevLetter = $script:drives[$cmbDrive.SelectedIndex].Letter
+    }
     $script:drives = @(Get-UsbDrives)
     $cmbDrive.Items.Clear()
     foreach ($d in $script:drives) {
         $cmbDrive.Items.Add("$($d.Letter):  $($d.Label)  $($d.FS)  $($d.SizeGB) GB  [$($d.Style)]") | Out-Null
     }
-    if ($cmbDrive.Items.Count -gt 0) { $cmbDrive.SelectedIndex = 0 }
+    if ($cmbDrive.Items.Count -gt 0) {
+        $idx = 0
+        if ($prevLetter) {
+            for ($i = 0; $i -lt $script:drives.Count; $i++) {
+                if ($script:drives[$i].Letter -eq $prevLetter) { $idx = $i; break }
+            }
+        }
+        $cmbDrive.SelectedIndex = $idx
+    }
     else {
         $txtStatus.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFrom('#FFB53C32')
         $txtStatus.Text = T 'nodrive'
@@ -722,6 +781,7 @@ function Set-Out($state, $text, $percent) {
     [System.Windows.Forms.Application]::DoEvents()
 }
 function Set-Busy($busy) {
+    $script:busy = $busy
     foreach ($c in @($btnWrite, $btnRefresh, $cmbDrive, $cmbLang)) { $c.IsEnabled = -not $busy }
     $window.Cursor = $(if ($busy) { [System.Windows.Input.Cursors]::Wait } else { $null })
 }
@@ -744,6 +804,8 @@ function Start-EjectCountdown {
     $btnEject.Content = "$(T 'eject') (5)"
     $ejectTimer.Start()
 }
+$script:busy = $false
+$script:ejectPolling = $false
 
 $btnEject.Add_Click({
     $letter = $script:lastWritten
@@ -751,8 +813,15 @@ $btnEject.Add_Click({
         $item = (New-Object -ComObject Shell.Application).Namespace(17).ParseName("${letter}:")
         if (-not $item) { throw 'drive not found' }
         $item.InvokeVerb('Eject')
-        Start-Sleep -Milliseconds 1500
-        if (Test-Path "${letter}:\") { throw 'still mounted' }
+        $script:ejectPolling = $true
+        $gone = $false
+        for ($i = 0; $i -lt 32; $i++) {
+            if (-not (Test-Path "${letter}:\")) { $gone = $true; break }
+            [System.Windows.Forms.Application]::DoEvents()
+            Start-Sleep -Milliseconds 250
+        }
+        $script:ejectPolling = $false
+        if (-not $gone) { throw 'still mounted' }
         Set-Out 'ok' (T 'ejected') 100
         $btnEject.Visibility = 'Collapsed'
         Refresh-Drives
@@ -808,6 +877,7 @@ $btnWrite.Add_Click({
 
         $mods = @()
         $mods += "LANG=$script:lang"
+        if ($script:AppVersion -ne 'dev') { $mods += "LORI_VERSION=$script:AppVersion" }
         $mods += "MOD_OEM_AA=" + $(if ($chkAA.IsChecked) { "1" } else { "0" })
         $mods += "MOD_TOUCHTUNE=" + $(if ($chkTT.IsChecked) { "1" } else { "0" })
         foreach ($mod in $script:aioBoxes.Keys) {
@@ -815,6 +885,15 @@ $btnWrite.Add_Click({
             $mods += "$flag=" + $(if ($script:aioBoxes[$mod].IsChecked) { "1" } else { "0" })
         }
         [System.IO.File]::WriteAllText("${dest}MODS.cfg", (($mods -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+
+        # modules.txt: one display label per ticked module, in interface order
+        # (Lori creations, community modules, then AIO tweaks), for the CMU list
+        $modNames = New-Object System.Collections.Generic.List[string]
+        foreach ($cb in @((W 'stackLori').Children)) { if ($cb.IsChecked) { $modNames.Add((T $cb.Tag)) } }
+        if ($chkAA.IsChecked) { $modNames.Add((T 'chkAA')) }
+        if ($chkTT.IsChecked) { $modNames.Add((T 'chkTT')) }
+        foreach ($cb in @((W 'gridAio').Children)) { if ($cb.IsChecked) { $modNames.Add((T $cb.Tag)) } }
+        [System.IO.File]::WriteAllText("${dest}modules.txt", (($modNames -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
 
         # Inject the support link into run.sh's end-of-install message
         $rsPath = "${dest}run.sh"
@@ -919,11 +998,11 @@ if (Test-Path $introPath) {
 }
 
 $welcomeText = @(
-    @(('Welcome'), ('Lori Mods is free, unofficial community software, not affiliated with Mazda or Google. It modifies your vehicle''s infotainment unit (CMU) and supports Mazda Connect 74.00.324 / 74.00.324A only.' + "`n" + '' + "`n" + 'It is provided "as is", without any warranty. Installing it may cause malfunctions, make the CMU unusable ("brick"), affect the manufacturer warranty and require repair at your own cost. You use it at your sole risk: to the fullest extent permitted by law, the author and contributors accept no liability for any resulting damage.' + "`n" + '' + "`n" + 'Do not let the screen distract you while driving. Install with the vehicle stationary, on stable power, and never interrupt an installation.'), ('I have read and accept these terms, and my CMU runs 74.00.324 / 74.00.324A.'), ('Scroll to the end of the terms to accept them.'), ('Continue'), ('Cancel')),
-    @(('Bienvenue'), ('Lori Mods est un logiciel communautaire, gratuit et non officiel, sans lien avec Mazda ou Google. Il modifie le système multimédia (CMU) de votre véhicule et ne prend en charge que Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Il est fourni « en l''état », sans aucune garantie. Son installation peut provoquer des dysfonctionnements, rendre le CMU inutilisable (« brick »), affecter la garantie constructeur et nécessiter une réparation à vos frais. Vous l''utilisez sous votre seule responsabilité : dans toute la mesure permise par la loi, l''auteur et les contributeurs déclinent toute responsabilité pour les dommages qui en résulteraient.' + "`n" + '' + "`n" + 'Ne laissez pas l''écran détourner votre attention de la conduite. Installez véhicule à l''arrêt, alimentation stable, sans jamais interrompre l''installation.'), ('J''ai lu et j''accepte ces conditions, et mon CMU est en 74.00.324 / 74.00.324A.'), ('Faites défiler les conditions jusqu''à la fin pour les accepter.'), ('Continuer'), ('Annuler')),
-    @(('Willkommen'), ('Lori Mods ist kostenlose, inoffizielle Community-Software ohne Verbindung zu Mazda oder Google. Sie verändert das Infotainmentsystem (CMU) Ihres Fahrzeugs und unterstützt nur Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Sie wird „wie besehen“ und ohne jede Gewährleistung bereitgestellt. Die Installation kann Fehlfunktionen verursachen, das CMU unbrauchbar machen („Brick“), die Herstellergarantie beeinträchtigen und eine Reparatur auf Ihre Kosten erfordern. Die Nutzung erfolgt auf eigenes Risiko: Soweit gesetzlich zulässig, haften Autor und Mitwirkende nicht für daraus entstehende Schäden.' + "`n" + '' + "`n" + 'Lassen Sie sich beim Fahren nicht vom Bildschirm ablenken. Installation nur bei stehendem Fahrzeug, mit stabiler Stromversorgung und ohne Unterbrechung.'), ('Ich habe diese Bedingungen gelesen und akzeptiere sie; mein CMU hat 74.00.324 / 74.00.324A.'), ('Scrollen Sie bis zum Ende der Bedingungen, um sie zu akzeptieren.'), ('Weiter'), ('Abbrechen')),
-    @(('Bienvenido'), ('Lori Mods es software comunitario gratuito y no oficial, sin relación con Mazda ni Google. Modifica el sistema multimedia (CMU) de su vehículo y solo es compatible con Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Se proporciona «tal cual», sin ninguna garantía. Su instalación puede causar fallos, dejar el CMU inutilizable («brick»), afectar a la garantía del fabricante y requerir una reparación a su cargo. Lo utiliza bajo su exclusiva responsabilidad: en la máxima medida permitida por la ley, el autor y los colaboradores no aceptan responsabilidad alguna por los daños resultantes.' + "`n" + '' + "`n" + 'No deje que la pantalla le distraiga al conducir. Instale con el vehículo parado, con alimentación estable y sin interrumpir nunca la instalación.'), ('He leído y acepto estas condiciones, y mi CMU tiene 74.00.324 / 74.00.324A.'), ('Desplácese hasta el final de las condiciones para aceptarlas.'), ('Continuar'), ('Cancelar')),
-    @(('欢迎'), ('Lori Mods 是免费、非官方的社区软件，与马自达或谷歌无关。它会修改车辆的信息娱乐系统（CMU），仅支持 Mazda Connect 74.00.324 / 74.00.324A。' + "`n" + '' + "`n" + '本软件按“原样”提供，不附带任何保证。安装可能导致故障、使 CMU 无法使用（“变砖”）、影响厂商保修，并需由您自费维修。使用风险由您自行承担：在法律允许的最大范围内，作者和贡献者对由此产生的任何损害不承担责任。' + "`n" + '' + "`n" + '驾驶时请勿让屏幕分散注意力。请在车辆静止、供电稳定时安装，切勿中断安装。'), ('我已阅读并接受上述条款，且我的 CMU 为 74.00.324 / 74.00.324A。'), ('请滚动到条款末尾以接受条款。'), ('继续'), ('取消'))
+    @(('Welcome'), ('Lori Mods is free, unofficial community software, not affiliated with Mazda or Google. It modifies your vehicle''s infotainment unit (CMU) and supports Mazda Connect 74.00.324 / 74.00.324A only.' + "`n" + '' + "`n" + 'It is provided "as is", without any warranty. Installing it may cause malfunctions, make the CMU unusable ("brick"), affect the manufacturer warranty and require repair at your own cost. You use it at your sole risk: to the fullest extent permitted by law, the author and contributors accept no liability for any resulting damage.' + "`n" + '' + "`n" + 'Do not let the screen distract you while driving. Install with the vehicle stationary, on stable power, and never interrupt an installation.' + "`n" + '' + "`n" + 'At startup, the software checks GitHub for the latest published version (a simple web request, with no personal data); this can be turned off at the bottom of the window.'), ('I have read and accept these terms, and my CMU runs 74.00.324 / 74.00.324A.'), ('Scroll to the end of the terms to accept them.'), ('Continue'), ('Cancel')),
+    @(('Bienvenue'), ('Lori Mods est un logiciel communautaire, gratuit et non officiel, sans lien avec Mazda ou Google. Il modifie le système multimédia (CMU) de votre véhicule et ne prend en charge que Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Il est fourni « en l''état », sans aucune garantie. Son installation peut provoquer des dysfonctionnements, rendre le CMU inutilisable (« brick »), affecter la garantie constructeur et nécessiter une réparation à vos frais. Vous l''utilisez sous votre seule responsabilité : dans toute la mesure permise par la loi, l''auteur et les contributeurs déclinent toute responsabilité pour les dommages qui en résulteraient.' + "`n" + '' + "`n" + 'Ne laissez pas l''écran détourner votre attention de la conduite. Installez véhicule à l''arrêt, alimentation stable, sans jamais interrompre l''installation.' + "`n" + '' + "`n" + 'Au démarrage, le logiciel vérifie sur GitHub la dernière version publiée (une simple requête web, sans donnée personnelle) ; cette vérification peut être désactivée en bas de la fenêtre.'), ('J''ai lu et j''accepte ces conditions, et mon CMU est en 74.00.324 / 74.00.324A.'), ('Faites défiler les conditions jusqu''à la fin pour les accepter.'), ('Continuer'), ('Annuler')),
+    @(('Willkommen'), ('Lori Mods ist kostenlose, inoffizielle Community-Software ohne Verbindung zu Mazda oder Google. Sie verändert das Infotainmentsystem (CMU) Ihres Fahrzeugs und unterstützt nur Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Sie wird „wie besehen“ und ohne jede Gewährleistung bereitgestellt. Die Installation kann Fehlfunktionen verursachen, das CMU unbrauchbar machen („Brick“), die Herstellergarantie beeinträchtigen und eine Reparatur auf Ihre Kosten erfordern. Die Nutzung erfolgt auf eigenes Risiko: Soweit gesetzlich zulässig, haften Autor und Mitwirkende nicht für daraus entstehende Schäden.' + "`n" + '' + "`n" + 'Lassen Sie sich beim Fahren nicht vom Bildschirm ablenken. Installation nur bei stehendem Fahrzeug, mit stabiler Stromversorgung und ohne Unterbrechung.' + "`n" + '' + "`n" + 'Beim Start prüft die Software auf GitHub die neueste veröffentlichte Version (eine einfache Webanfrage, ohne persönliche Daten); dies kann unten im Fenster deaktiviert werden.'), ('Ich habe diese Bedingungen gelesen und akzeptiere sie; mein CMU hat 74.00.324 / 74.00.324A.'), ('Scrollen Sie bis zum Ende der Bedingungen, um sie zu akzeptieren.'), ('Weiter'), ('Abbrechen')),
+    @(('Bienvenido'), ('Lori Mods es software comunitario gratuito y no oficial, sin relación con Mazda ni Google. Modifica el sistema multimedia (CMU) de su vehículo y solo es compatible con Mazda Connect 74.00.324 / 74.00.324A.' + "`n" + '' + "`n" + 'Se proporciona «tal cual», sin ninguna garantía. Su instalación puede causar fallos, dejar el CMU inutilizable («brick»), afectar a la garantía del fabricante y requerir una reparación a su cargo. Lo utiliza bajo su exclusiva responsabilidad: en la máxima medida permitida por la ley, el autor y los colaboradores no aceptan responsabilidad alguna por los daños resultantes.' + "`n" + '' + "`n" + 'No deje que la pantalla le distraiga al conducir. Instale con el vehículo parado, con alimentación estable y sin interrumpir nunca la instalación.' + "`n" + '' + "`n" + 'Al iniciar, el software comprueba en GitHub la última versión publicada (una simple petición web, sin datos personales); esto puede desactivarse en la parte inferior de la ventana.'), ('He leído y acepto estas condiciones, y mi CMU tiene 74.00.324 / 74.00.324A.'), ('Desplácese hasta el final de las condiciones para aceptarlas.'), ('Continuar'), ('Cancelar')),
+    @(('欢迎'), ('Lori Mods 是免费、非官方的社区软件，与马自达或谷歌无关。它会修改车辆的信息娱乐系统（CMU），仅支持 Mazda Connect 74.00.324 / 74.00.324A。' + "`n" + '' + "`n" + '本软件按“原样”提供，不附带任何保证。安装可能导致故障、使 CMU 无法使用（“变砖”）、影响厂商保修，并需由您自费维修。使用风险由您自行承担：在法律允许的最大范围内，作者和贡献者对由此产生的任何损害不承担责任。' + "`n" + '' + "`n" + '驾驶时请勿让屏幕分散注意力。请在车辆静止、供电稳定时安装，切勿中断安装。' + "`n" + '' + "`n" + '启动时，软件会在 GitHub 上检查最新发布的版本（仅一次简单的网络请求，不含个人数据）；此功能可在窗口底部关闭。'), ('我已阅读并接受上述条款，且我的 CMU 为 74.00.324 / 74.00.324A。'), ('请滚动到条款末尾以接受条款。'), ('继续'), ('取消'))
 )
 $welcome = New-Object System.Windows.Forms.Form
 $welcome.Text = 'Lori Mods'
@@ -1054,6 +1133,12 @@ if (Test-Path $logoPath) {
     $logoImage = [System.Drawing.Image]::FromFile($logoPath)
     $logo.Image = $logoImage
     $welcome.Controls.Add($logo)
+    $verLabel = New-Object System.Windows.Forms.Label
+    $verLabel.Location = New-Object System.Drawing.Point(24, 126)
+    $verLabel.Size = New-Object System.Drawing.Size(590, 20)
+    $verLabel.Text = "Version $script:AppVersion · © 2026 Lori Mods"
+    $verLabel.ForeColor = [System.Drawing.Color]::FromArgb(83, 103, 120)
+    $welcome.Controls.Add($verLabel)
 }
 $language.SelectedIndex = 0
 $result = $welcome.ShowDialog()
@@ -1062,6 +1147,131 @@ $welcome.Dispose()
 if ($null -ne $logoImage) { $logoImage.Dispose() }
 if ($result -ne [System.Windows.Forms.DialogResult]::OK) { exit 0 }
 $cmbLang.SelectedIndex = $selectedLanguage
+
+# First launch: the startup update check defaults to on (an explicit saved
+# $false from older installs is respected); it can be turned off with the
+# checkbox at the bottom of the window.
+if (-not $script:settings.ContainsKey('checkUpdates')) {
+    $script:settings['checkUpdates'] = $true
+    Save-Settings
+}
+$chkUpd = W 'chkUpdates'
+$chkUpd.IsChecked = ($script:settings['checkUpdates'] -eq $true)
+$chkUpd.Add_Checked({ $script:settings['checkUpdates'] = $true; Save-Settings })
+$chkUpd.Add_Unchecked({ $script:settings['checkUpdates'] = $false; Save-Settings })
+
+# Update window: localized title + version line, scrollable release notes,
+# Download (GitHub release page only) / Later / Skip this version
+function Show-UpdateDialog($newVer, $url, $notes) {
+    $f = New-Object System.Windows.Forms.Form
+    $f.Text = "Lori Mods - $(T 'updTitle')"
+    if ($script:formIcon) { $f.Icon = $script:formIcon }
+    $f.ClientSize = New-Object System.Drawing.Size(560, 380)
+    $f.StartPosition = 'CenterParent'
+    $f.FormBorderStyle = 'FixedDialog'
+    $f.MaximizeBox = $false; $f.MinimizeBox = $false
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point(16, 14)
+    $lbl.Size = New-Object System.Drawing.Size(528, 36)
+    $lbl.Text = (T 'updAvail') -f $newVer, $script:AppVersion
+    $tb = New-Object System.Windows.Forms.TextBox
+    $tb.Location = New-Object System.Drawing.Point(16, 56)
+    $tb.Size = New-Object System.Drawing.Size(528, 260)
+    $tb.Multiline = $true; $tb.ReadOnly = $true
+    $tb.ScrollBars = 'Vertical'; $tb.TabStop = $false
+    if ($notes -and $notes.Length -gt 800) { $notes = $notes.Substring(0,800) + '…' }
+    $tb.Text = ($notes -replace "`r?`n", "`r`n")
+    $bDl = New-Object System.Windows.Forms.Button
+    $bDl.Location = New-Object System.Drawing.Point(16, 330)
+    $bDl.Size = New-Object System.Drawing.Size(170, 36)
+    $bDl.Text = T 'updDownload'
+    $bDl.Enabled = ($url -match '^https://github\.com/Joshuananas/LoriMods/')
+    $bDl.Add_Click({ $f.DialogResult = 'OK'; $f.Close() })
+    $bSkip = New-Object System.Windows.Forms.Button
+    $bSkip.Location = New-Object System.Drawing.Point(202, 330)
+    $bSkip.Size = New-Object System.Drawing.Size(200, 36)
+    $bSkip.Text = T 'updSkip'
+    $bSkip.Add_Click({ $f.DialogResult = 'Abort'; $f.Close() })
+    $bLater = New-Object System.Windows.Forms.Button
+    $bLater.Location = New-Object System.Drawing.Point(418, 330)
+    $bLater.Size = New-Object System.Drawing.Size(126, 36)
+    $bLater.Text = T 'updLater'
+    $bLater.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $f.Controls.AddRange(@($lbl, $tb, $bDl, $bSkip, $bLater))
+    $f.CancelButton = $bLater
+    $r = $f.ShowDialog()
+    $f.Dispose()
+    if ($r -eq 'OK' -and $bDl.Enabled) { Start-Process $url }
+    elseif ($r -eq 'Abort') { $script:settings['skippedVersion'] = $newVer; Save-Settings }
+}
+
+# Startup update check (opt-in): background runspace + dispatcher timer,
+# never blocks the UI, silent on any error
+$script:updPs = $null; $script:updHandle = $null; $script:updPool = $null
+$updTimer = New-Object System.Windows.Threading.DispatcherTimer
+$updTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$updTimer.Add_Tick({
+    $updTimer.Stop()
+    try {
+        $res = @($script:updPs.EndInvoke($script:updHandle))
+        $script:updPs.Dispose(); $script:updPool.Close(); $script:updPool.Dispose()
+        $script:updPs = $null
+        $tag = "$($res[0])" -replace '^v',''
+        if ($script:AppVersion -eq 'dev' -or -not $tag) { return }
+        try { $cmp = [version]$tag -gt [version]$script:AppVersion } catch { return }
+        if (-not $cmp) { return }
+        if ("$($script:settings['skippedVersion'])" -eq $tag) { return }
+        Show-UpdateDialog $tag "$($res[1])" "$($res[2])"
+    } catch {
+        if ($script:updPs) { try { $script:updPs.Dispose() } catch {}; $script:updPs = $null }
+        if ($script:updPool) { try { $script:updPool.Close(); $script:updPool.Dispose() } catch {}; $script:updPool = $null }
+    }
+})
+function Start-UpdateCheck {
+    if (-not $script:settings['checkUpdates']) { return }
+    try {
+        $script:updPool = [runspacefactory]::CreateRunspace()
+        $script:updPool.Open()
+        $script:updPs = [powershell]::Create()
+        $script:updPs.Runspace = $script:updPool
+        [void]$script:updPs.AddScript(@'
+            param($ver)
+            try {
+                [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+                $req = [System.Net.HttpWebRequest]::Create('https://api.github.com/repos/Joshuananas/LoriMods/releases/latest')
+                $req.UserAgent = "LoriMods/$ver"
+                $req.Timeout = 5000
+                $resp = $req.GetResponse()
+                try {
+                    $sr = New-Object System.IO.StreamReader($resp.GetResponseStream())
+                    $j = $sr.ReadToEnd() | ConvertFrom-Json
+                    @($j.tag_name, $j.html_url, ($j.body -as [string]))
+                } finally { $resp.Close() }
+            } catch { @($null, $null, $null) }
+'@)
+        $script:updPs.AddArgument("$script:AppVersion") | Out-Null
+        $script:updHandle = $script:updPs.BeginInvoke()
+        $updTimer.Start()
+    } catch {}
+}
+$window.Add_Loaded({ Start-UpdateCheck })
+# Drive list auto-refresh: poll the removable-letter set every 2 s and
+# refresh only when it changed (skipped while writing or ejecting).
+$driveTimer = New-Object System.Windows.Threading.DispatcherTimer
+$driveTimer.Interval = [TimeSpan]::FromSeconds(2)
+$driveTimer.Add_Tick({
+    if ($script:busy -or $script:ejectPolling) { return }
+    $cur = (@([System.IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Removable' } | ForEach-Object { $_.Name[0] }) | Sort-Object) -join ','
+    if ($cur -ne $script:lastLetters) { $script:lastLetters = $cur; Refresh-Drives }
+})
+$driveTimer.Start()
+$window.Add_Closed({
+    $driveTimer.Stop()
+    $updTimer.Stop()
+    if ($script:updPs) { try { $script:updPs.Dispose() } catch {} }
+    if ($script:updPool) { try { $script:updPool.Close(); $script:updPool.Dispose() } catch {} }
+})
+
 Set-Language
 Refresh-Drives
 (W 'lnkTip').NavigateUri = $TipUrl

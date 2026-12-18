@@ -3,8 +3,6 @@
 # oem-aa-mod : https://github.com/VitaliyKurokhtin/oem-aa-mod (installer by Bijan-A)
 # TouchTune  : https://github.com/Miatafy/TouchTune
 
-hwclock --hctosys
-
 echo 1 > /sys/class/gpio/Watchdog\ Disable/value
 mount -o rw,remount /
 
@@ -60,12 +58,23 @@ fi
 mkdir -p "${MYDIR}/logs"
 
 _mods_text=""
-[ "${MOD_OEM_AA}" = "1" ] && _mods_text="oem-aa-mod"
-[ "${MOD_TOUCHTUNE}" = "1" ] && _mods_text="${_mods_text}${_mods_text:+ + }TouchTune"
+_nmods=0
+[ "${MOD_OEM_AA}" = "1" ] && _mods_text="oem-aa-mod" && _nmods=$((_nmods+1))
+[ "${MOD_TOUCHTUNE}" = "1" ] && _mods_text="${_mods_text}${_mods_text:+ + }TouchTune" && _nmods=$((_nmods+1))
 for _m in "${MYDIR}"/aio/*/; do
-  aio_mod_enabled "${_m}" && _mods_text="${_mods_text}${_mods_text:+ + }$(basename "${_m}")"
+  aio_mod_enabled "${_m}" && { _mods_text="${_mods_text}${_mods_text:+ + }$(basename "${_m}")"; _nmods=$((_nmods+1)); }
 done
 [ -z "${_mods_text}" ] && _mods_text="(none selected)"
+# modules.txt (written by the PC tool) lists the chosen modules by display
+# name; when present it is the authoritative count for the menu title
+if [ -f "${MYDIR}/modules.txt" ]; then
+  _n=$(grep -c . "${MYDIR}/modules.txt" 2>/dev/null)
+  [ -n "${_n}" ] && [ "${_n}" -gt 0 ] 2>/dev/null && _nmods=${_n}
+fi
+# Menu header: "Lori Mods <version> - N modules" (version from MODS.cfg)
+_mh="Lori Mods"
+[ -n "${LORI_VERSION}" ] && _mh="${_mh} ${LORI_VERSION}"
+_mh="${_mh} - ${_nmods} modules\n"
 
 # ============================================================
 # Language selection + main menu (loops until Install/Uninstall)
@@ -192,6 +201,8 @@ LBL_YES() { case "${LANG_CODE}" in fr) echo "Oui";; de) echo "Ja";; es) echo "Si
 LBL_NO() { case "${LANG_CODE}" in fr) echo "Non";; de) echo "Nein";; es) echo "No";; zh) echo "不";; *) echo "No";; esac; }
 LBL_QUIT() { case "${LANG_CODE}" in fr) echo "Quitter";; de) echo "Beenden";; es) echo "Salir";; zh) echo "关闭";; *) echo "Quit";; esac; }
 LBL_BACK() { case "${LANG_CODE}" in fr) echo "Retour";; de) echo "Zurueck";; es) echo "Volver";; zh) echo "返回";; *) echo "Back";; esac; }
+LBL_LIST() { case "${LANG_CODE}" in fr) echo "Liste";; de) echo "Liste";; es) echo "Lista";; zh) echo "列表";; *) echo "List";; esac; }
+LBL_NEXT() { case "${LANG_CODE}" in fr) echo "Suivant";; de) echo "Weiter";; es) echo "Siguiente";; zh) echo "下一页";; *) echo "Next";; esac; }
 
 # Progress popup: replaces whatever dialog is on screen (non-blocking,
 # the install keeps running behind it)
@@ -308,6 +319,37 @@ pick_language() {
   esac
 }
 
+# Module list, 6 per page. Names from modules.txt (PC tool, display labels in
+# the UI language) or computed names when the file is absent.
+show_modules() {
+  if [ -f "${MYDIR}/modules.txt" ]; then
+    sed 's/\r$//' "${MYDIR}/modules.txt" | grep . > /tmp/mods_list.txt
+  else
+    : > /tmp/mods_list.txt
+    [ "${MOD_OEM_AA}" = "1" ] && echo "oem-aa-mod" >> /tmp/mods_list.txt
+    [ "${MOD_TOUCHTUNE}" = "1" ] && echo "TouchTune" >> /tmp/mods_list.txt
+    for _m in "${MYDIR}"/aio/*/; do
+      aio_mod_enabled "${_m}" && basename "${_m}" >> /tmp/mods_list.txt
+    done
+  fi
+  _total=$(grep -c . /tmp/mods_list.txt 2>/dev/null)
+  [ -z "${_total}" ] || [ "${_total}" -eq 0 ] 2>/dev/null && { echo "(none selected)" > /tmp/mods_list.txt; _total=1; }
+  _pages=$(( (_total + 5) / 6 ))
+  _p=1
+  while true
+  do
+    _body=$(sed -n "$((_p*6-5)),$((_p*6))p" /tmp/mods_list.txt)
+    if [ $_p -lt $_pages ]; then _ok="$(LBL_NEXT)"; else _ok="$(LBL_BACK)"; fi
+    /jci/tools/jci-dialog --3-button-dialog \
+      --title="Modules (${_p}/${_pages})" \
+      --text="${_body}" \
+      --ok-label="${_ok}" \
+      --cancel-label="$(LBL_BACK)" \
+      --button3-label="$(LBL_BACK)"
+    if [ $? -eq 0 ] && [ $_p -lt $_pages ]; then _p=$((_p+1)); else return; fi
+  done
+}
+
 # If no language was chosen on the PC tool, ask first
 case "${LANG_CODE}" in en|fr|de|es|zh) ;; *) pick_language ;; esac
 
@@ -316,7 +358,7 @@ while true
 do
   /jci/tools/jci-dialog --3-button-dialog \
     --title="All-in-one mods" \
-    --text="$(T menu)" \
+    --text="${_mh}$(T menu)" \
     --ok-label="$(LBL_INSTALL)" \
     --cancel-label="$(LBL_UNINSTALL)" \
     --button3-label="$(LBL_CANCEL)"
@@ -324,18 +366,23 @@ do
 
   if [ $_m -eq 0 ] || [ $_m -eq 1 ]
   then
-    # --- Confirmation: Oui / Non / Langue ---
+    # --- Confirmation: Oui / Non / Liste ---
     if [ $_m -eq 0 ]; then _ctxt=$(T conf_i); else _ctxt=$(T conf_u); fi
-    /jci/tools/jci-dialog --3-button-dialog \
-      --title="All-in-one mods" \
-      --text="${_ctxt}" \
-      --ok-label="$(LBL_YES)" \
-      --cancel-label="$(LBL_NO)" \
-      --button3-label="$(LBL_LANG)"
-    _c=$?
-    if [ $_c -eq 0 ]; then CHOICE=$_m; break; fi
-    if [ $_c -eq 2 ]; then pick_language; fi
-    # Non -> back to main menu
+    _go=0
+    while [ $_go -eq 0 ]
+    do
+      /jci/tools/jci-dialog --3-button-dialog \
+        --title="All-in-one mods" \
+        --text="${_ctxt}" \
+        --ok-label="$(LBL_YES)" \
+        --cancel-label="$(LBL_NO)" \
+        --button3-label="$(LBL_LIST)"
+      _c=$?
+      if   [ $_c -eq 0 ]; then _go=2            # Oui -> proceed
+      elif [ $_c -eq 2 ]; then show_modules     # Liste -> back to confirm after
+      else _go=1; fi                            # Non -> back to main menu
+    done
+    if [ $_go -eq 2 ]; then CHOICE=$_m; break; fi
   else
     # --- Annuler: Quitter / Langue / Retour ---
     /jci/tools/jci-dialog --3-button-dialog \

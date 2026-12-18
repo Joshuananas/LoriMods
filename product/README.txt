@@ -1,4 +1,4 @@
-Lori Mods 1.0.1
+Lori Mods 1.0.2
 ===============
 Copyright (C) 2026 Lori Mods - free software under the GNU GPL v3.0 or later
 (see LICENSE). Provided WITHOUT ANY WARRANTY: read DISCLAIMER.txt.
@@ -18,3 +18,10 @@ to "Lori Mods.exe". Third-party modules keep their original licences
 (see THIRD-PARTY-NOTICES.txt).
 
 Support the project: https://ko-fi.com/lorimods
+
+Confidentialite : l'outil PC n'a que deux actions reseau : l'ouverture de la
+page de soutien (Ko-fi) dans le navigateur quand l'utilisateur clique un lien
+de soutien, et, seulement si l'utilisateur l'active, une verification au
+demarrage de la derniere version sur GitHub (api.github.com ; aucune donnee
+personnelle n'est envoyee, hormis ce que toute requete web contient, comme
+l'adresse IP).

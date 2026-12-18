@@ -196,4 +196,13 @@ EOF
   grep -q 'aawifi:boot-hook' "$SG" && modlog "stage_gap2.sh: aawifi boot hook added"
 fi
 
+# --- G) Nettoyage : le bloc early-time de stage_1.sh provoquait une boucle
+# de redemarrage avant l'ecran Mazda (rapport 198) ; on le retire s'il est
+# present sur le CMU (installe par la 1.0.2 pre-rescue).
+S1=/jci/scripts/stage_1.sh
+if grep -q 'aawifi:early-time' "$S1" 2>/dev/null; then
+  sed -i '/\[aawifi:early-time\]/,/\[\/aawifi:early-time\]/d' "$S1"
+  modlog "stage_1.sh: early-time hook removed (1.0.2 rescue)"
+fi
+
 modlog "AA wireless installed (AP on demand: Mazda Connect)"

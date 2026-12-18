@@ -14,6 +14,8 @@ extern int open(const char *, int, ...);
 extern __PTRDIFF_TYPE__ read(int, void *, size_t);
 extern __PTRDIFF_TYPE__ write(int, const void *, size_t);
 extern int close(int);
+extern int ioctl(int, unsigned long, void *);
+extern long time(void *);
 extern int snprintf(char *, size_t, const char *, ...);
 extern char *getenv(const char *);
 extern void *opendir(const char *);
@@ -36,6 +38,68 @@ extern int closedir(void *);
 #define AA_WLAN_ADDR "/sys/class/net/wlan0/address"
 #endif
 #define NEXT_SYMBOL ((void *)-1L)
+
+#ifndef AAWIFI_RTC_DEV
+#define AAWIFI_RTC_DEV "/dev/rtc0"
+#endif
+#ifndef AAWIFI_CERT_TIME_FLOOR
+#define AAWIFI_CERT_TIME_FLOOR 1797206400
+#endif
+#define RTC_RD_TIME_REQ 0x80247009UL
+
+
+typedef int (*cert_time_fn)(void *, int);
+
+struct rtc_time_tm {
+    int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year,
+        tm_wday, tm_yday, tm_isdst;
+};
+
+/* Days since 1970-01-01 for a civil (UTC) date, Howard Hinnant's algorithm;
+   no timegm/TZ dependency. */
+static long days_from_civil(int y, int m, int d)
+{
+    int era;
+    unsigned int yoe, doy, doe;
+    y -= m <= 2;
+    era = (y >= 0 ? y : y - 399) / 400;
+    yoe = (unsigned int)(y - era * 400);
+    doy = (153u * (unsigned int)(m + (m > 2 ? -3 : 9)) + 2u) / 5u + (unsigned int)d - 1u;
+    doe = yoe * 365u + yoe / 4u - yoe / 100u + doy;
+    return (long)era * 146097L + (long)doe - 719468L;
+}
+
+static int rtc_epoch(void)
+{
+    struct rtc_time_tm tm;
+    long e;
+    int fd = open(AAWIFI_RTC_DEV, 0);
+    if (fd < 0)
+        return 0;
+    if (ioctl(fd, RTC_RD_TIME_REQ, &tm) < 0) {
+        close(fd);
+        return 0;
+    }
+    close(fd);
+    e = days_from_civil(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday) * 86400L
+        + (long)tm.tm_hour * 3600L + (long)tm.tm_min * 60L + (long)tm.tm_sec;
+    if (e < 0 || e > 0x7fffffffL)
+        return 0;
+    return (int)e;
+}
+
+/* Certification time offered to aap_service without touching the Linux
+   clock (198): t = max(RTC, system time, build floor). src 0=rtc 1=sys 2=floor */
+static int cert_time_now(int *src)
+{
+    int t = rtc_epoch();
+    int n;
+    *src = 0;
+    n = (int)time(0);
+    if (n > t) { t = n; *src = 1; }
+    if (t < AAWIFI_CERT_TIME_FLOOR) { t = AAWIFI_CERT_TIME_FLOOR; *src = 2; }
+    return t;
+}
 
 struct WifiPayload {
     char ip[128];
@@ -699,6 +763,16 @@ static int native_start_once(struct NativeStartJob *job, char event)
                 return 1;
             }
             if (lib_start) {
+                cert_time_fn cert_time =
+                    (cert_time_fn)dlsym(interface, "aap_set_cert_verification_time");
+                if (cert_time) {
+                    int csrc;
+                    int crc = cert_time(slot, cert_time_now(&csrc));
+                    log_result("cert-time", crc);
+                    log_result("cert-time-src", csrc);
+                } else {
+                    log_result("cert-time-missing", 0);
+                }
                 int lrc = lib_start(slot, &libinfo);
                 log_result("lib-start-session", lrc);
                 if (lrc != 0) {

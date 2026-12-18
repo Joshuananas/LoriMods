@@ -112,7 +112,7 @@ Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.gith
 
 ### Privacy policy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network action of the PC tool is opening the support page (Ko-fi) in the browser when the user clicks a support link. On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
+The PC tool has two network actions: opening the support page (Ko-fi) in the browser when the user clicks a support link, and a check at startup of the latest release on GitHub (enabled by default, can be turned off with the checkbox at the bottom of the window; the setting is remembered) (api.github.com; no personal data is sent besides what any web request contains, such as the IP address). On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
 
 ## Licence
 

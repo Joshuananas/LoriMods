@@ -60,6 +60,12 @@ if grep -q 'aawifi:boot-hook' "$SG" 2>/dev/null; then
   sed -i '/\[aawifi:boot-hook\]/,/\[\/aawifi:boot-hook\]/d' "$SG"
 fi
 
+# --- Retire le bloc early-time de stage_1.sh (marqueurs inclus). ---
+S1=/jci/scripts/stage_1.sh
+if grep -q 'aawifi:early-time' "$S1" 2>/dev/null; then
+  sed -i '/\[aawifi:early-time\]/,/\[\/aawifi:early-time\]/d' "$S1"
+fi
+
 rm -f "$HOOK"
 
 # --- Stoppe tout ce que le module peut avoir demarre, nettoie l'etat live. ---
