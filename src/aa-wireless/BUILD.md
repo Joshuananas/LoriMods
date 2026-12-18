@@ -4,7 +4,7 @@ Target: Mazda Connect CMU, ARMv7, glibc 2.11 (74.00.324A). All builds use the
 `arm-linux-gnueabihf` cross toolchain (the project uses the one on a Debian
 ARM host; any Linux arm-linux-gnueabihf-gcc of the same version works).
 
-## libaawifi-chain.so  (expected md5: 7a5c5c0422590d416d04ceee2cb647de)
+## libaawifi-chain.so  (expected md5: d676d908ca42c98c007b1234803a1dee)
 
 Prerequisite: `libpatch-blmjciaapa.so` — third-party oem-aa-mod binary (AGPL,
 see `USB_tout-en-un/LICENSES/NOTICE.txt`); a copy ships in
@@ -28,7 +28,7 @@ which runs:
 The AP passphrase/BSSID are deliberately NOT build-time constants: they are
 generated per unit at install time (see module 12 `install.sh`).
 
-## aawppd  (expected md5: 82a93b2bd06602895da96d3b2538c877)
+## aawppd  (expected md5: ed1a9f1753e98b21f91f2bec5ac141a2)
 
     arm-linux-gnueabihf-gcc -O2 -s -static aawppd.c -o aawppd
 

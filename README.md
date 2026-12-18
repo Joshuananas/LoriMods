@@ -12,6 +12,27 @@ removal, fullscreen clock, per-tap menu confirmation, wireless Android Auto
 (`LoriMods-<version>-windows.zip`, extract it, run `Lori Mods.exe`). The
 "Code > Download ZIP" button gives this source tree, for developers.
 
+Each release ships `LoriMods-<version>-windows.zip` with its
+`.sha256` file; check that the zip's SHA-256 matches before running it.
+Some antivirus engines flag the unsigned .NET launcher with generic
+machine-learning detections (VirusTotal 3/65 for 1.0.2, none from the major
+engines); the full source is here.
+
+## What's new in 1.0.2
+
+- **No more random head-unit reboots with wireless Android Auto.** 1.0.1 set
+  the system clock during boot, which could make the Mazda interface time out
+  ("State Timeout") and restart the head unit. 1.0.2 never changes the system
+  clock; the time needed to check Android Auto certificates is given directly
+  from the head unit's built-in clock (native `aap_set_cert_verification_time`,
+  as Mazda does for wired Android Auto).
+- USB drive list refreshes after eject (no more false "incompatible drive"
+  message).
+- Update check at startup, enabled by default (can be turned off).
+- Footer layout fix at the default window size.
+
+Full history: [Releases](https://github.com/Joshuananas/LoriMods/releases).
+
 This repository contains the full product source plus the C sources of the
 binaries shipped by the wireless Android Auto module (GPL correspondence),
 under `src/aa-wireless/` — see `src/aa-wireless/BUILD.md`.
@@ -29,7 +50,7 @@ it ships in the product as `app/LoriMods.ps1`, started by `Lori Mods.exe`.
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress: releases up to 1.0.1 are unsigned).
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress: releases up to 1.0.2 are unsigned).
 
 Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.github/workflows/build.yml`) from the tagged source, is signed. The files that run on the car (shell scripts, ARM binaries, third-party modules) are not Windows executables and are not signed.
 
@@ -38,7 +59,7 @@ Only `Lori Mods.exe`, built by this repository's GitHub Actions workflow (`.gith
 
 ### Privacy policy
 
-The PC tool has two network actions: opening the support page (Ko-fi) in the browser when the user clicks a support link, and a check at startup of the latest release on GitHub (enabled by default, can be turned off with the checkbox at the bottom of the window; the setting is remembered) (api.github.com; no personal data is sent besides what any web request contains, such as the IP address). On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
+The PC tool has two network actions: opening the support page (Ko-fi) in the browser when the user clicks a support link, and a check at startup for a newer release on GitHub (api.github.com). The update check is enabled by default and can be turned off with the checkbox at the bottom of the window; the setting is remembered. No personal data is sent besides what any web request contains, such as the IP address. On the car, the wireless Android Auto module only connects the user's phone to the head unit over the car's own Wi-Fi.
 
 ## Licence
 
